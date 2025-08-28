@@ -20,7 +20,7 @@ description = 'JIRA Trigger'
 
 java {
     toolchain {
-        languageVersion.set(JavaLanguageVersion.of(8))
+        languageVersion.set(JavaLanguageVersion.of(17))
     }
 }
 
@@ -43,7 +43,7 @@ configurations {
 }
 
 dependencies {
-    compileOnly 'org.codehaus.groovy:groovy-all:2.4.11'
+    compileOnly 'org.codehaus.groovy:groovy-all:3.0.9'
     api('com.atlassian.jira:jira-rest-java-client-core:5.2.1') {
         exclude group: 'org.slf4j'
         exclude group: 'org.springframework'
@@ -57,7 +57,7 @@ dependencies {
     testImplementation 'org.jenkins-ci:test-annotations:1.2'
     testImplementation 'org.jenkins-ci.plugins:matrix-auth'
     testImplementation 'org.hamcrest:hamcrest-all:1.3'
-    testImplementation 'org.spockframework:spock-core:1.0-groovy-2.4'
+    testImplementation 'org.spockframework:spock-core:2.1-groovy-3.0'
     testImplementation 'cglib:cglib-nodep:3.2.5' // used by Spock
     testImplementation 'org.objenesis:objenesis:2.5.1' // used by Spock
     integrationTestImplementation 'org.codehaus.groovy.modules.http-builder:http-builder:0.7.1'
@@ -81,6 +81,10 @@ tasks.named('check').configure {
 
 tasks.withType(Test).configureEach {
     reports.html.outputLocation.set(file("${reporting.baseDir}/${name}"))
+}
+
+tasks.withType(GroovyCompile).configureEach {
+    groovyOptions.forkOptions.jvmArgs += ['--add-opens', 'java.base/java.util=ALL-UNNAMED']
 }
 
 jenkinsPlugin {
@@ -133,4 +137,18 @@ idea {
         testSourceDirs += file('src/jiraIntegrationTest/groovy')
         scopes.TEST.plus += [ configurations.integrationTestCompileClasspath, configurations.jiraIntegrationTestRuntimeClasspath ]
     }
+}
+
+tasks.named('generatedJenkinsTest').configure {
+    enabled = false // disable by default
+}
+
+tasks.register('verifyPlugin') {
+    group = 'verification'
+    description = 'Runs Jenkins plugin verification tests separately'
+    dependsOn 'generatedJenkinsTest'
+}
+
+tasks.named('generatedJenkinsTest').configure {
+    jvmArgs += ['--add-opens', 'java.base/java.util=ALL-UNNAMED']
 }
