@@ -1,7 +1,6 @@
 package com.ceilfors.jenkins.plugins.jiratrigger
 
 import groovy.util.logging.Log
-import org.apache.commons.lang.exception.ExceptionUtils
 
 import javax.servlet.Filter
 import javax.servlet.FilterChain
@@ -28,12 +27,24 @@ class ExceptionLoggingFilter implements Filter {
         try {
             chain.doFilter(request, response)
         } catch (Throwable e) {
-            Throwable rootCause = ExceptionUtils.getRootCause(e)
+            Throwable rootCause = rootCauseOf(e)
             if (rootCause instanceof JiraTriggerException) {
                 logException(rootCause)
             }
             throw e
         }
+    }
+
+    /**
+     * The deepest cause of the given throwable, or null when it has no cause -- matching what
+     * ExceptionUtils.getRootCause used to return.
+     */
+    private static Throwable rootCauseOf(Throwable throwable) {
+        Throwable cause = throwable.cause
+        while (cause?.cause != null && !cause.cause.is(cause)) {
+            cause = cause.cause
+        }
+        cause
     }
 
     private static void logException(JiraTriggerException e) {
